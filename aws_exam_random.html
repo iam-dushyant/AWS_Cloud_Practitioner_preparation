@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Practice Exam</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
+        #quiz-container { background: white; width: 100%; max-width: 750px; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .stats-bar { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 0.9em; background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #eee; }
+        .question { font-size: 1.2em; font-weight: 600; margin-bottom: 20px; color: #232f3e; }
+        .option-btn { display: block; width: 100%; padding: 15px; margin-bottom: 12px; border: 2px solid #eaeded; border-radius: 8px; background: white; cursor: pointer; text-align: left; transition: 0.2s; font-size: 1em; }
+        .option-btn:hover:not(:disabled) { background-color: #f3f3f3; }
+        .option-btn.selected { border-color: #ff9900; background-color: #fffaf0; }
+        
+        /* Feedback Classes */
+        .correct-truth { background-color: #e7f4e4 !important; border-color: #2e7d32 !important; color: #1b5e20 !important; font-weight: bold; }
+        .wrong-choice { background-color: #fdeaea !important; border-color: #c62828 !important; color: #b71c1c !important; }
+        
+        .hidden { display: none; }
+        .controls { margin-top: 20px; display: flex; justify-content: flex-end; }
+        #check-btn { background: #232f3e; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        #next-btn { background: #ff9900; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="quiz-container">
+        <div id="game-ui">
+            <div class="stats-bar">
+                <span>Question: <b id="current-idx">1</b> / 50</span>
+                <span>Score: <b id="live-score">0</b></span>
+            </div>
+            <div id="question-text" class="question"></div>
+            <div id="options-container"></div>
+            <div class="controls">
+                <button id="check-btn" onclick="checkAnswer()">Check Answer</button>
+                <button id="next-btn" onclick="nextQuestion()" class="hidden">Next Question</button>
+            </div>
+        </div>
+        <div id="result-screen" class="hidden" style="text-align:center;">
+            <h1>Exam Complete</h1>
+            <div style="font-size: 2em; margin: 20px 0;" id="final-stats"></div>
+            <button onclick="location.reload()" style="padding:15px 30px; background:#232f3e; color:white; border:none; border-radius:6px; cursor:pointer;">Restart New Random Set</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [{"q": "What is the framework created by AWS Professional Services that helps organizations design a road map to successful cloud adoption?", "o": ["A. AWS Secrets Manager.", "B. AWS WAF.", "C. AWS CAF.", "D. Amazon EFS."], "a": ["C"]}, {"q": "Where can AWS compliance and certification reports be downloaded?", "o": ["A. AWS Artifact.", "B. AWS Concierge.", "C. AWS Certificate Manager.", "D. AWS Trusted Advisor."], "a": ["A"]}, {"q": "Which of the following S3 storage classes is most appropriate to host static assets for a popular e-commerce website with stable access patterns?", "o": ["A. S3 Standard-I", "A.", "B. S3 Intelligent-Tiering.", "C. S3 Glacier Deep Archive.", "D. S3 Standard."], "a": ["D"]}, {"q": "Which of the below options is true of Amazon VPC?", "o": ["A. Amazon VPC allows customers to control user interactions with all other AWS resources.", "B. AWS Customers have complete control over their Amazon VPC virtual networking environment.", "C. AWS is responsible for all the management and configuration details of Amazon VP", "C.", "D. Amazon VPC helps customers to review their AWS architecture and adopt best practices."], "a": ["B"]}, {"q": "What is the AWS IAM feature that provides an additional layer of security on top of user-name and password authentication?", "o": ["A. Key Pair.", "B. Access Keys.", "C. SDK.", "D. MF", "A."], "a": ["D"]}, {"q": "Which of the following is a cloud computing deployment model that connects infrastructure and applications between cloud-based resources and existing resources not located in the cloud?", "o": ["A. On-premises.", "B. Mixed.", "C. Hybrid.", "D. Cloud."], "a": ["C"]}, {"q": "Which AWS service or feature can be used to monitor CPU usage?", "o": ["A. AWS CloudTrail.", "B. VPC Flow Logs.", "C. Amazon CloudWatch.", "D. AWS Config."], "a": ["C"]}, {"q": "A user is planning to launch two additional Amazon EC2 instances to increase availability. Which action should the user take?", "o": ["A. Launch the instances across multiple Availability Zones in a single AWS Region.", "B. Launch the instances as EC2 Reserved Instances in the same AWS Region and the same Availability Zone.", "C. Launch the instances in multiple AWS Regions but in the same Availability Zone.", "D. Launch the instances as EC2 Spot Instances in the same AWS Region but in different Availability Zones."], "a": ["A"]}, {"q": "Which of the following are main components of the AWS global infrastructure? (Select TWO)", "o": ["A. Resource groups.", "B. Availability Zones.", "C. Security groups.", "D. Regions.", "E. Amazon Machine Images (AMIS)."], "a": ["B", "D"]}, {"q": "Which of the following AWS Cloud services can be used to run a customer-managed relational database?", "o": ["A. Amazon EC2.", "B. Amazon Route 53.", "C. Amazon ElastiCache.", "D. Amazon DynamoD", "B."], "a": ["A"]}, {"q": "In order to implement best practices when dealing with a \u201cSingle Point of Failure,\u201d you should attempt to build as much automation as possible in both detecting and reacting to failure. Which of the following AWS services would help? (Choose TWO)", "o": ["A. EL", "B.", "B. Auto Scaling.", "C. Amazon Athen.", "D. ECR.", "E. Amazon EC2."], "a": ["A", "B"]}, {"q": "Which service provides a virtually unlimited amount of online highly durable object storage?", "o": ["A. Amazon Redshift.", "B. Amazon Elastic File System (Amazon EFS).", "C. Amazon Elastic Container Service (Amazon ECS).", "D. Amazon S3."], "a": ["D"]}, {"q": "Which of the following are characteristics of Amazon S3? (Select TWO)", "o": ["A. A global file system.", "B. An object store.", "C. A local file store.", "D. A network file system.", "E. A durable storage system."], "a": ["B", "E"]}, {"q": "A customer is seeking to store objects in their AWS environment and to make those objects downloadable over the internet. Which AWS Service can be used to accomplish this?", "o": ["A. Amazon EBS.", "B. Amazon EFS.", "C. Amazon S3.", "D. Amazon Instance Store."], "a": ["C"]}, {"q": "Which of the following are use cases for Amazon S3? (Choose TWO)", "o": ["A. Hosting static websites.", "B. Hosting websites that require sustained high CPU utilization.", "C. Cost-effective database and log storage.", "D. A media store for the CloudFront service.", "E. Processing data streams at any scale."], "a": ["A", "D"]}, {"q": "A company is migrating a web application to AWS. The application\u2019s compute capacity is continually utilized throughout the year. Which of the below options offers the company the most cost-effective solution?", "o": ["A. On-demand Instances.", "B. Dedicated Hosts.", "C. Spot Instances.", "D. Reserved Instances."], "a": ["D"]}, {"q": "Which of the following is a benefit of using the AWS Cloud?", "o": ["A. Permissive security removes the administrative burden.", "B. Ability to focus on revenue-generating activities.", "C. Control over cloud network hardware.", "D. Choice of specific cloud hardware vendors."], "a": ["B"]}, {"q": "A user is planning to launch two additional Amazon EC2 instances to increase availability. Which action should the user take?", "o": ["A. Launch the instances across multiple Availability Zones in a single AWS Region.", "B. Launch the instances as EC2 Reserved Instances in the same AWS Region and the same Availability Zone.", "C. Launch the instances in multiple AWS Regions but in the same Availability Zone.", "D. Launch the instances as EC2 Spot Instances in the same AWS Region but in different Availability Zones."], "a": ["A"]}, {"q": "Which AWS service or feature can enhance network security by blocking requests from a particular network for a web application on AWS? (Select TWO)", "o": ["A. AWS WAF.", "B. AWS Trusted Advisor.", "C. AWS Direct Connect.", "D. AWS Organizations.", "E. Network ACLs."], "a": ["A", "E"]}, {"q": "What are some key benefits of using AWS CloudFormation? (Choose TWO)", "o": ["A. It helps AWS customers deploy their applications without worrying about the underlying infrastructure.", "B. It applies advanced IAM security features automatically.", "C. It automates the provisioning and updating of your infrastructure in a safe and controlled manner.", "D. It allows you to model your entire infrastructure in just a text file.", "E. It compiles and builds application code in a timely manner."], "a": ["C", "D"]}, {"q": "How do customers benefit from Amazon\u2019s massive economies of scale?", "o": ["A. Periodic price reductions as the result of Amazon\u2019s operational efficiencies.", "B. New Amazon EC2 instance types providing the latest hardware.", "C. The ability to scale up and down when needed.", "D. Increased reliability in the underlying hardware of Amazon EC2 instances."], "a": ["A"]}, {"q": "Which AWS service provides cost-optimization recommendations?", "o": ["A. AWS Trusted Advisor.", "B. AWS Pricing Calculator.", "C. Amazon QuickSight.", "D. AWS X-Ray."], "a": ["A"]}, {"q": "Which tool can a non-AWS customer use to compare the cost of on-premises environment resources to AWS?", "o": ["A. AWS Cost Explorer.", "B. AWS Pricing Calculator.", "C. AWS Budgets.", "D. AWS TCO Calculator."], "a": ["D"]}, {"q": "What are the benefits of having infrastructure hosted in AWS? (Choose TWO)", "o": ["A. Increasing speed and agility.", "B. There is no need to worry about security.", "C. Gaining complete control over the physical infrastructure.", "D. Operating applications on behalf of customers.", "E. All of the physical security and most of the data/network security are taken care of for you."], "a": ["A", "E"]}, {"q": "Which of the following AWS security features is associated with an EC2 instance and functions to filter incoming traffic requests?", "o": ["A. AWS X-Ray.", "B. Network ACL.", "C. Security Groups.", "D. VPC Flow logs."], "a": ["C"]}, {"q": "Which of the following describes the payment model that AWS makes available for customers that can commit to using Amazon EC2 over a one or 3-year term to reduce their total computing costs?", "o": ["A. Pay less as AWS grows.", "B. Pay as you go.", "C. Pay less by using more.", "D. Save when you reserve."], "a": ["D"]}, {"q": "Which AWS service allows you to build a data warehouse in the cloud?", "o": ["A. AWS Shield.", "B. Amazon Redshift.", "C. Amazon RDS.", "D. Amazon Comprehend."], "a": ["B"]}, {"q": "What is the AWS Support feature that allows customers to manage support cases programmatically?", "o": ["A. AWS Trusted Advisor.", "B. AWS Operations Support.", "C. AWS Support API.", "D. AWS Personal Health Dashboard."], "a": ["C"]}, {"q": "A company has moved to AWS recently. Which of the following AWS Services will help ensure that they have the proper security settings? (Choose TWO)", "o": ["A. AWS Trusted Advisor.", "B. Amazon Inspector.", "C. Amazon SNS.", "D. Amazon CloudWatch.", "E. Concierge Support Team."], "a": ["A", "B"]}, {"q": "Data security is one of the top priorities of AWS. How does AWS deal with old storage devices that have reached the end of their useful life?", "o": ["A. AWS sells the old devices to other hosting providers.", "B. AWS destroys the old devices in accordance with industry-standard practices.", "C. AWS sends the old devices for remanufacturing.", "D. AWS stores the old devices in a secure place."], "a": ["B"]}, {"q": "Which of the following services provide real-time auditing for compliance and vulnerabilities? (Choose TWO)", "o": ["A. AWS Config.", "B. Amazon Redshift.", "C. Amazon MQ.", "D. AWS Trusted Advisor.", "E. Amazon Cognito."], "a": ["A", "D"]}, {"q": "A company has deployed several relational databases on Amazon EC2 instances. Every month the database software vendor releases new security patches that need to be applied to the databases. What is the MOST efficient way to apply the security patches?", "o": ["A. Connect to each database instance on a monthly basis and download and apply the necessary security patches from the vendor.", "B. Enable automate patching for the instances using the Amazon RDS console.", "C. In AWS Config. configure a rule for the instances and the required patch level.", "D. Use AWS Systems Manager to automate database patching according to a schedule."], "a": ["D"]}, {"q": "What are the benefits of using DynamoDB? (Choose TWO)", "o": ["A. Automatically scales to meet required throughput capacity.", "B. Provides resizable instances to match the current demand.", "C. Supports both relational and non-relational data models.", "D. Offers extremely low (single-digit millisecond) latency.", "E. Supports the most popular NoSQL database engines such as CouchDB and MongoD", "B."], "a": ["A", "D"]}, {"q": "What time-savings advantage is offered with the use of Amazon Rekognition?", "o": ["A. Amazon Rekognition provides automatic watermarking of images.", "B. Amazon Rekognition provides automatic detection of objects appearing in pictures.", "C. Amazon Recognition provides the ability to resize millions of images automatically.", "D. Amazon Rekognition uses Amazon Mechanical Turk to allow humans to bid on object detection jobs."], "a": ["B"]}, {"q": "Which AWS service helps developers compile and test their code?", "o": ["A. AWS CodeDeploy.", "B. AWS CodeCommit.", "C. CloudEndure.", "D. AWS CodeBuild."], "a": ["D"]}, {"q": "How does AWS shorten the time to provision IT resources?", "o": ["A. It supplies an online IT ticketing platform for resource requests.", "B. It supports automatic code validation services.", "C. It provides the ability to programmatically provision existing resources.", "D. It automates the resource request process from a company\u2019s IT vendor list."], "a": ["C"]}, {"q": "Which of the following statements describes the AWS Cloud\u2019s agility?", "o": ["A. AWS allows you to host your applications in multiple regions around the world.", "B. AWS provides customizable hardware at the lowest possible cost.", "C. AWS allows you to provision resources in minutes.", "D. AWS allows you to pay upfront to reduce costs."], "a": ["C"]}, {"q": "Where can AWS compliance and certification reports be downloaded?", "o": ["A. AWS Artifact.", "B. AWS Concierge.", "C. AWS Certificate Manager.", "D. AWS Trusted Advisor."], "a": ["A"]}, {"q": "Availability Zones within a Region are connected over low-latency links. Which of the following is a benefit of these links?", "o": ["A. Create private connection to your data center.", "B. Achieve global high availability.", "C. Automate the process of provisioning new compute resources.", "D. Make synchronous replication of your data possible."], "a": ["D"]}, {"q": "For compliance and regulatory purposes, a government agency requires that their applications must run on hardware that is dedicated to them only. How can you meet this requirement?", "o": ["A. Use EC2 Dedicated Hosts.", "B. Use EC2 Reserved Instances.", "C. Use EC2 Spot Instances.", "D. Use EC2 On-demand Instances."], "a": ["A"]}, {"q": "When architecting cloud applications, which of the following are a key design principle?", "o": ["A. Use the largest instance possible.", "B. Provision capacity for peak load.", "C. Use the Scrum development process.", "D. Implement elasticity."], "a": ["D"]}, {"q": "Which AWS services can be used to gather information about AWS account activity? (Select TWO)", "o": ["A. Amazon CloudFront.", "B. AWS Cloud9.", "C. AWS CloudTrail.", "D. AWS CloudHSM.", "E. Amazon CloudWatch."], "a": ["C", "E"]}, {"q": "What is the benefit of using an API to access AWS Services?", "o": ["A. It improves the performance of AWS resources.", "B. It reduces the time needed to provision AWS resources.", "C. It reduces the number of developers necessary.", "D. It allows for programmatic management of AWS resources."], "a": ["D"]}, {"q": "A company is migrating production workloads to AWS, and they are concerned about cost management across different departments. Which option should the company implement to categorize and track AWS spending?", "o": ["A. Use the AWS Pricing Calculator service to monitor the costs incurred by each department.", "B. Use Amazon Aurora to forecast AWS spending based on usage.", "C. Apply cost allocation tags to segment AWS costs by different e projects and departments.", "D. Configure AWS Price List API to receive billing updates for each department automatically."], "a": ["C"]}, {"q": "An organization has a legacy application designed using monolithic-based architecture. Which AWS Service can be used to decouple the components of the application?", "o": ["A. Amazon SQS.", "B. Virtual Private Gateway.", "C. AWS Artifact.", "D. Amazon CloudFront."], "a": ["A"]}, {"q": "Which AWS services are defined as global instead of regional? (Select TWO)", "o": ["A. Amazon Route 53.", "B. Amazon EC2.", "C. Amazon S3.", "D. Amazon CloudFront.", "E. Amazon DynamoD", "B."], "a": ["A", "D"]}, {"q": "An organization runs many systems and uses many AWS products. Which of the following services enables them to control how each developer interacts with these products?", "o": ["A. AWS Identity and Access Management.", "B. Amazon RDS.", "C. Network Access Control Lists.", "D. Amazon EMR."], "a": ["A"]}, {"q": "Your company is designing a new application that will store and retrieve photos and videos. Which of the following services should you recommend as the underlying storage mechanism?", "o": ["A. Amazon EBS.", "B. Amazon SQS.", "C. Amazon S3.", "D. Amazon Instance store."], "a": ["C"]}, {"q": "A company is planning to migrate an application from Amazon EC2 to AWS Lambda to use a serverless architecture. Which of the following will be the responsibility of AWS after migration? (Choose TWO)", "o": ["A. Application management.", "B. Capacity management.", "C. Access control.", "D. Operating system maintenance.", "E. Data management."], "a": ["B", "D"]}, {"q": "Which service allows a company with multiple AWS accounts to combine its usage to obtain volume discounts?", "o": ["A. AWS Server Migration Service.", "B. AWS Organizations.", "C. AWS Budgets.", "D. AWS Trusted Advisor."], "a": ["B"]}];
+        let currentIdx = 0, score = 0, userChoices = [];
+
+        function loadQuestion() {
+            const data = quizData[currentIdx];
+            document.getElementById('current-idx').innerText = currentIdx + 1;
+            document.getElementById('question-text').innerText = data.q;
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            userChoices = [];
+            
+            data.o.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(btn, opt.trim().charAt(0));
+                container.appendChild(btn);
+            });
+            document.getElementById('check-btn').classList.remove('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+        }
+
+        function selectOption(btn, letter) {
+            const data = quizData[currentIdx];
+            if(data.a.length === 1) {
+                // Single Choice
+                Array.from(btn.parentElement.children).forEach(b => b.classList.remove('selected'));
+                userChoices = [letter];
+                btn.classList.add('selected');
+            } else {
+                // Multiple Choice
+                if(userChoices.includes(letter)) {
+                    userChoices = userChoices.filter(l => l !== letter);
+                    btn.classList.remove('selected');
+                } else if(userChoices.length < data.a.length) {
+                    userChoices.push(letter);
+                    btn.classList.add('selected');
+                }
+            }
+        }
+
+        function checkAnswer() {
+            const data = quizData[currentIdx];
+            if(userChoices.length < data.a.length) {
+                alert("Please select " + data.a.length + " answer(s) first.");
+                return;
+            }
+            
+            // Validate: check if user set matches correct set exactly
+            const isCorrect = data.a.length === userChoices.length && 
+                              data.a.every(val => userChoices.includes(val));
+            
+            if(isCorrect) score++;
+            document.getElementById('live-score').innerText = score;
+
+            Array.from(document.getElementById('options-container').children).forEach(btn => {
+                const letter = btn.innerText.trim().charAt(0);
+                btn.disabled = true;
+                btn.classList.remove('selected');
+
+                if(data.a.includes(letter)) {
+                    btn.classList.add('correct-truth'); // Show truth in green
+                } else if(userChoices.includes(letter)) {
+                    btn.classList.add('wrong-choice'); // Show user mistake in red
+                }
+            });
+            
+            document.getElementById('check-btn').classList.add('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            if(currentIdx < quizData.length) loadQuestion();
+            else {
+                document.getElementById('game-ui').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                const pct = Math.round((score/quizData.length)*100);
+                document.getElementById('final-stats').innerText = score + " / " + quizData.length + " (" + pct + "%)";
+            }
+        }
+        loadQuestion();
+    </script>
+</body>
+</html>
+    
